@@ -5,6 +5,24 @@ description: Release notes and notable changes by version.
 
 ## Changelog
 
+## [1.7.4](https://github.com/dkirby-ms/zzyix/compare/v1.7.3...v1.7.4) (2026-12-05)
+### Bug Fixes
+
+* sync three lockfile version ([1412a19](https://github.com/dkirby-ms/zzyix/commit/1412a190df266fba9454314c18359113be945f55))
+* update vulnerable websocket dependencies ([a2880bb](https://github.com/dkirby-ms/zzyix/commit/a2880bb8bfc5cb8ea09f6a07b695d0b28733c122))
+### Miscellaneous Chores
+
+* **deps-dev:** bump @testing-library/jest-dom in /apps/client ([837594d](https://github.com/dkirby-ms/zzyix/commit/837594dc2734381b5b14aa3899602cd6a314aa6d))
+* **deps-dev:** bump jsdom from 30.1.3 to 31.0.1 in /apps/client ([42150fa](https://github.com/dkirby-ms/zzyix/commit/42150faa9fc8527a861d95aa5a4255b40895b0d7))
+* **deps-dev:** bump the safe-dev-dependencies group across 1 directory with 13 updates ([bcf9585](https://github.com/dkirby-ms/zzyix/commit/bcf9585698f974f0579a55394bf5d9be0ef8fef5))
+* **deps:** bump @radix-ui/react-toggle-group from 1.1.19 to 1.2.1 ([e9a236d](https://github.com/dkirby-ms/zzyix/commit/e9a236d210d9ad826db451fbf5fc902736c9b6b4))
+* **deps:** bump @radix-ui/react-visually-hidden from 1.2.11 to 1.2.13 ([c04217c](https://github.com/dkirby-ms/zzyix/commit/c04217c94e5b34fe84a544f937a97e8e403932e0))
+* **deps:** bump @react-three/drei from 10.7.8 to 10.7.9 ([b5f38b0](https://github.com/dkirby-ms/zzyix/commit/b5f38b06aad9029244bda4f9ce386f13a52531a3))
+* **deps:** bump cross-spawn from 7.0.6 to 7.1.2 ([eaf60b0](https://github.com/dkirby-ms/zzyix/commit/eaf60b0dd13a135822f2dd4e772160f4246fa276))
+* **deps:** bump engine.io from 6.6.11 to 6.6.13 ([40d74d5](https://github.com/dkirby-ms/zzyix/commit/40d74d516489bb85627df2c9bba65365c78e44da))
+* **deps:** bump express from 5.2.1 to 5.3.0 ([1b9df60](https://github.com/dkirby-ms/zzyix/commit/1b9df600ffdd06f33022052f58d600b2b56cae95))
+* **deps:** bump three from 0.186.1 to 0.187.0 in /apps/client ([87878de](https://github.com/dkirby-ms/zzyix/commit/87878debe79d5071aabaa2ba275816807992b137))
+
 ## [1.7.3](https://github.com/dkirby-ms/zzyix/compare/v1.7.2...v1.7.3) (2026-11-05)
 ### Bug Fixes
 
