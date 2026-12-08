@@ -37,6 +37,19 @@ client, server, and Playwright tests when changing chat behavior.
 * Write Conventional Commit messages.
 * Open a pull request with context, screenshots for UI changes, and test notes.
 
+## Release Tooling
+
+Releases still use semantic-release with the plugin configuration in
+`.releaserc.cjs`: one `CHANGELOG.md`, `v`-prefixed tags, and GitHub releases.
+Run `npm run release` with Node.js 26.13 or newer. Local runs default to dry-run
+mode; `npm run release -- --dry-run` also previews a release in CI.
+
+The launcher uses `@semantic-release/core` without the unused npm-publishing
+plugin and its bundled npm CLI dependencies. The `semantic-release` override
+aliases legacy plugin peer dependencies to that same official core package,
+preventing npm from reinstalling the full CLI. Keep this override until the
+plugins declare core-compatible peers.
+
 ## Commit Message Rules
 
 CI validates commit messages with commitlint. Use this format:
