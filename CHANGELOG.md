@@ -5,6 +5,12 @@ description: Release notes and notable changes by version.
 
 ## Changelog
 
+## [1.7.5](https://github.com/dkirby-ms/zzyix/compare/v1.7.4...v1.7.5) (2026-12-08)
+### Bug Fixes
+
+* **deps-dev:** remove vulnerable npm release dependency bundle ([531d123](https://github.com/dkirby-ms/zzyix/commit/531d123be6884fb35e00831ed3766289a57df40c))
+* **release:** use portable URLs for release test remotes ([81a7449](https://github.com/dkirby-ms/zzyix/commit/81a7449090a08c204efcfd1320e426b462066132))
+
 ## [1.7.4](https://github.com/dkirby-ms/zzyix/compare/v1.7.3...v1.7.4) (2026-12-05)
 ### Bug Fixes
 
