@@ -47,7 +47,7 @@
     "test:e2e:preflight": "node ./scripts/verify-playwright-linux-deps.mjs",
     "test:watch:client": "npm run test:watch --workspace=apps/client",
     "test:watch:server": "npm run test:watch --workspace=apps/server",
-    "release": "semantic-release --extends ./.releaserc.cjs"
+    "release": "node scripts/release.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
@@ -55,13 +55,14 @@
     "@playwright/test": "^1.65.1",
     "@semantic-release/changelog": "^7.0.0",
     "@semantic-release/commit-analyzer": "^13.0.1",
+    "@semantic-release/core": "^1.0.0",
     "@semantic-release/git": "^11.0.1",
     "@semantic-release/github": "^12.0.11",
     "@semantic-release/release-notes-generator": "^14.1.0",
-    "conventional-changelog-conventionalcommits": "^10.4.1",
-    "semantic-release": "^25.0.9"
+    "conventional-changelog-conventionalcommits": "^10.4.1"
   },
   "overrides": {
+    "semantic-release": "npm:@semantic-release/core@^1.0.0",
     "engine.io-client": {
       "ws": "^8.23.1"
     }

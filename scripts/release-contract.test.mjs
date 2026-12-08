@@ -3,12 +3,17 @@
 
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
-import { readFile, readdir } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { Writable } from 'node:stream'
+import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import test from 'node:test'
 import { generateNotes } from '@semantic-release/release-notes-generator'
 import { parseExactHttpsOrigin, validateDeploymentOrigins } from './deployment-origin.mjs'
+import { runRelease } from './release.mjs'
 
 const workflowPath = new URL('../.github/workflows/cd.yml', import.meta.url)
 const ciWorkflowPath = new URL('../.github/workflows/ci.yml', import.meta.url)
@@ -150,6 +155,150 @@ test('release workflow produces one repository changelog', async () => {
   assert.match(notes, /cover changelog generation/)
   assert.match(notes, /### ⚠ BREAKING CHANGE/)
   assert.match(notes, /update release automation/)
+})
+
+async function createReleaseFixture(t) {
+  const directory = await mkdtemp(join(tmpdir(), 'zzyix-release-'))
+  t.after(() => rm(directory, { recursive: true, force: true }))
+  const cwd = join(directory, 'work')
+  const remote = join(directory, 'remote.git')
+  const env = {
+    ...Object.fromEntries(Object.entries(process.env).filter(([name]) =>
+      /^(path|systemroot|comspec|pathext|home|userprofile|temp|tmp)$/i.test(name),
+    )),
+    GIT_CONFIG_NOSYSTEM: '1',
+    GIT_CONFIG_GLOBAL: join(directory, 'gitconfig'),
+  }
+  const git = async (...args) => (await execFileAsync('git', args, { cwd, env })).stdout.trim()
+  await writeFile(env.GIT_CONFIG_GLOBAL, '')
+  await mkdir(cwd)
+  await git('init', '--bare', '--initial-branch=main', remote)
+  await git('init', '--initial-branch=main')
+  await git('config', 'user.name', 'Release Test')
+  await git('config', 'user.email', 'release-test@example.invalid')
+  await git('remote', 'add', 'origin', remote)
+  await writeFile(join(cwd, '.releaserc.cjs'), `
+const config = require(${JSON.stringify(fileURLToPath(new URL('../.releaserc.cjs', import.meta.url)))})
+module.exports = {
+  ...config,
+  repositoryUrl: ${JSON.stringify(remote)},
+  plugins: config.plugins
+    .filter(([name]) => name !== '@semantic-release/github')
+    .map(([name, options]) => [
+      require.resolve(name, { paths: [${JSON.stringify(fileURLToPath(repositoryPath))}] }),
+      options,
+    ]),
+}
+`)
+  await writeFile(join(cwd, 'README.md'), 'Initial release\n')
+  await git('add', '.')
+  await git('commit', '-m', 'feat(repo): initial release')
+  await git('tag', 'v1.0.0')
+  await writeFile(join(cwd, 'README.md'), 'Preserve release details\n')
+  await git('commit', '-am', 'fix(client): preserve release details')
+  await git('push', 'origin', 'main', '--tags')
+
+  const output = []
+  const stream = new Writable({
+    write(chunk, encoding, callback) {
+      output.push(chunk.toString())
+      callback()
+    },
+  })
+
+  return {
+    cwd,
+    env,
+    git,
+    output,
+    context: { cwd, env, stdout: stream, stderr: stream },
+    options: {
+      repositoryUrl: remote,
+      plugins: releaseConfig.plugins
+        .filter(([name]) => name !== '@semantic-release/github')
+        .map(([name, config]) => [require.resolve(name), config]),
+    },
+  }
+}
+
+test('release launcher defaults local runs to dry-run without modifying the repository', async (t) => {
+  const fixture = await createReleaseFixture(t)
+  const head = await fixture.git('rev-parse', 'HEAD')
+  const result = await runRelease(fixture.options, fixture.context)
+
+  assert.equal(result.nextRelease.version, '1.0.1')
+  assert.equal(result.nextRelease.gitTag, 'v1.0.1')
+  assert.match(result.nextRelease.notes, /preserve release details/)
+  assert.match(fixture.output.join(''), /Not running in CI; using dry-run mode/)
+  assert.equal(await fixture.git('tag', '--list'), 'v1.0.0')
+  assert.equal(await fixture.git('rev-parse', 'HEAD'), head)
+  assert.equal(await fixture.git('status', '--porcelain'), '')
+})
+
+test('release launcher honors explicit dry-run in CI and skips pull-request releases', async (t) => {
+  const fixture = await createReleaseFixture(t)
+  Object.assign(fixture.env, {
+    GITHUB_ACTIONS: 'true',
+    GITHUB_EVENT_NAME: 'push',
+    GITHUB_REF: 'refs/heads/main',
+    GITHUB_SHA: await fixture.git('rev-parse', 'HEAD'),
+  })
+  const { stdout, stderr } = await execFileAsync(process.execPath, [
+    fileURLToPath(new URL('./release.mjs', import.meta.url)),
+    '--dry-run',
+  ], { cwd: fixture.cwd, env: fixture.env })
+
+  assert.match(stdout + stderr, /Release 1\.0\.1 would be published/)
+  assert.equal(await fixture.git('tag', '--list'), 'v1.0.0')
+  assert.equal(await fixture.git('status', '--porcelain'), '')
+
+  fixture.env.GITHUB_EVENT_NAME = 'pull_request'
+  fixture.env.GITHUB_REF = 'refs/pull/42/merge'
+  const skipped = await runRelease({}, {
+    ...fixture.context,
+    cwd: fileURLToPath(repositoryPath),
+  })
+
+  assert.equal(skipped, false)
+  assert.match(fixture.output.join(''), /Skipping release from a pull request/)
+})
+
+test('release launcher preserves changelog commits, version tags, and publish hooks', async (t) => {
+  const fixture = await createReleaseFixture(t)
+  let published
+  const result = await runRelease({
+    ...fixture.options,
+    noCi: true,
+    plugins: [
+      ...fixture.options.plugins,
+      {
+        async publish(config, context) {
+          published = context.nextRelease
+          assert.equal(await fixture.git('tag', '--list', context.nextRelease.gitTag), 'v1.0.1')
+          return { name: 'Local test release' }
+        },
+      },
+    ],
+  }, fixture.context)
+
+  assert.equal(result.nextRelease.version, '1.0.1')
+  assert.equal(published.gitTag, 'v1.0.1')
+  assert.equal(result.releases[0].name, 'Local test release')
+  assert.match(await readFile(join(fixture.cwd, 'CHANGELOG.md'), 'utf8'), /preserve release details/)
+  assert.match(await fixture.git('log', '-1', '--format=%s'), /^chore\(release\): v1\.0\.1 \[skip ci\]$/)
+  assert.match(await fixture.git('ls-remote', '--tags', 'origin'), /refs\/tags\/v1\.0\.1/)
+  assert.equal(await fixture.git('status', '--porcelain'), '')
+})
+
+test('release launcher rejects unsupported CLI arguments instead of ignoring them', async () => {
+  await assert.rejects(execFileAsync(process.execPath, [
+    fileURLToPath(new URL('./release.mjs', import.meta.url)),
+    '--unsupported-release-option',
+  ]), (error) => {
+    assert.notEqual(error.code, 0)
+    assert.match(error.stderr, /ERR_PARSE_ARGS_UNKNOWN_OPTION/)
+    return true
+  })
 })
 
 test('deployment accepts only exact same-origin HTTPS client and CORS values', async () => {
