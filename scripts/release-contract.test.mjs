@@ -8,7 +8,7 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Writable } from 'node:stream'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
 import test from 'node:test'
 import { generateNotes } from '@semantic-release/release-notes-generator'
@@ -158,10 +158,12 @@ test('release workflow produces one repository changelog', async () => {
 })
 
 async function createReleaseFixture(t) {
-  const directory = await mkdtemp(join(tmpdir(), 'zzyix-release-'))
+  const directory = await mkdtemp(join(tmpdir(), 'zzyix release-'))
   t.after(() => rm(directory, { recursive: true, force: true }))
   const cwd = join(directory, 'work')
   const remote = join(directory, 'remote.git')
+  // Release notes require a URL, even when Git uses a local bare repository.
+  const repositoryUrl = pathToFileURL(remote).href
   const env = {
     ...Object.fromEntries(Object.entries(process.env).filter(([name]) =>
       /^(path|systemroot|comspec|pathext|home|userprofile|temp|tmp)$/i.test(name),
@@ -181,7 +183,7 @@ async function createReleaseFixture(t) {
 const config = require(${JSON.stringify(fileURLToPath(new URL('../.releaserc.cjs', import.meta.url)))})
 module.exports = {
   ...config,
-  repositoryUrl: ${JSON.stringify(remote)},
+  repositoryUrl: ${JSON.stringify(repositoryUrl)},
   plugins: config.plugins
     .filter(([name]) => name !== '@semantic-release/github')
     .map(([name, options]) => [
@@ -213,7 +215,7 @@ module.exports = {
     output,
     context: { cwd, env, stdout: stream, stderr: stream },
     options: {
-      repositoryUrl: remote,
+      repositoryUrl,
       plugins: releaseConfig.plugins
         .filter(([name]) => name !== '@semantic-release/github')
         .map(([name, config]) => [require.resolve(name), config]),
