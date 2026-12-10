@@ -20,7 +20,7 @@ COPY apps/server/src/contracts.ts ./apps/server/src/contracts.ts
 COPY apps/server/src/domain/quiltTopology.ts ./apps/server/src/domain/quiltTopology.ts
 RUN npm run build --workspace=apps/client
 
-FROM nginx:1.27-alpine AS runtime
+FROM nginx:1.30.9-alpine@sha256:d73f82764762e5dcbc78a3c33a6d5834d00552cc2f32455e9da7cc7763e2d1c5 AS runtime
 
 # Install envsubst for nginx and jq for JSON-safe runtime configuration.
 RUN apk add --no-cache gettext jq
