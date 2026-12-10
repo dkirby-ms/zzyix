@@ -5,6 +5,11 @@ description: Release notes and notable changes by version.
 
 ## Changelog
 
+## [1.7.6](https://github.com/dkirby-ms/zzyix/compare/v1.7.5...v1.7.6) (2026-12-10)
+### Bug Fixes
+
+* **client:** upgrade nginx for CVE-2026-123633 ([970437c](https://github.com/dkirby-ms/zzyix/commit/970437c304fe76779a6021a0e44d50e30b059893))
+
 ## [1.7.5](https://github.com/dkirby-ms/zzyix/compare/v1.7.4...v1.7.5) (2026-12-08)
 ### Bug Fixes
 
